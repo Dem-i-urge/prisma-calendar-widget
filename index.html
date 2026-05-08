@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Расписание — Призма</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geologica:wght@300;400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/locales/ru.global.min.js"></script>
+
+  <style>
+    :root {
+      --bg:           #F3F1DF;
+      --accent:       #F47920;
+      --accent-hover: #DC6915;
+      --accent-soft:  #FBE4D0;
+
+      --brand-1: #FF6500;
+      --brand-2: #D4006E;
+      --brand-3: #5B2D8C;
+      --brand-4: #F5C300;
+
+      --cab-1: #94B055;
+      --cab-2: #707070;
+      --cab-3: #4A7DB8;
+      --cab-4: #2D8F65;
+      --cab-5: #E76E5C;
+
+      --text:        #2A2A2A;
+      --text-muted:  #7A7568;
+      --border:      #DCD7BE;
+      --border-soft: #E8E3CC;
+      --surface:     #FBFAF0;
+      --non-business: rgba(122, 117, 104, 0.13);
+
+      --font-heading: 'Geologica', system-ui, -apple-system, sans-serif;
+      --font-body:    'Inter', system-ui, -apple-system, sans-serif;
+
+      --radius:    10px;
+      --radius-sm: 6px;
+
+      --fc-border-color:           var(--border-soft);
+      --fc-button-bg-color:        transparent;
+      --fc-button-text-color:      var(--text);
+      --fc-button-border-color:    var(--border);
+      --fc-button-hover-bg-color:  var(--accent-soft);
+      --fc-button-hover-border-color: var(--accent);
+      --fc-button-active-bg-color: var(--accent);
+      --fc-button-active-border-color: var(--accent);
+      --fc-today-bg-color:         rgba(244, 121, 32, 0.06);
+      --fc-now-indicator-color:    var(--accent);
+      --fc-page-bg-color:          transparent;
+      --fc-neutral-bg-color:       transparent;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0; padding: 0;
+      font-family: var(--font-body);
+      font-weight: 400;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .widget {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 20px;
+    }
+
+    .widget-header {
+      display: flex; flex-direction: column; gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .hex-row { display: flex; gap: 6px; margin-bottom: 8px; }
+
+    .hex {
+      width: 14px; height: 16px;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    }
+
+    .hex-1 { background: var(--brand-1); }
+    .hex-2 { background: var(--brand-2); }
+    .hex-3 { background: var(--brand-3); }
+    .hex-4 { background: var(--brand-4); }
+
+    .widget-title {
+      font-family: var(--font-heading);
+      font-size: 24px; font-weight: 400;
+      letter-spacing: -0.01em;
+      margin: 0; color: var(--text);
+    }
+
+    .widget-subtitle {
+      font-size: 14px; font-weight: 300;
+      color: var(--text-muted); margin: 0;
+    }
+
+    /* ============================================================
+       ТАБЫ ПЕРЕКЛЮЧЕНИЯ КАБИНЕТОВ
+       ============================================================ */
+    .tabs-wrap {
+      margin: 18px 0 8px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+    }
+
+    .tabs-wrap::-webkit-scrollbar { height: 4px; }
+    .tabs-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .tabs-wrap::-webkit-scrollbar-track { background: transparent; }
+
+    .tabs {
+      display: inline-flex;
+      gap: 6px;
+      padding-bottom: 4px;
+    }
+
+    .tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .tab:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .tab.is-active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+
+    .tab-dot {
+      width: 10px;
+      height: 12px;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      flex-shrink: 0;
+    }
+
+    .tab.is-active .tab-dot {
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.6);
+    }
+
+    .booking-hint {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 6px; padding: 6px 12px;
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      border-radius: var(--radius-sm);
+      font-size: 12px; font-weight: 400;
+      width: fit-content;
+    }
+
+    .booking-hint::before {
+      content: ''; width: 8px; height: 9px;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      background: var(--accent);
+    }
+
+    .state {
+      display: none; padding: 60px 20px;
+      text-align: center; color: var(--text-muted);
+      font-size: 14px; font-weight: 300;
+    }
+
+    .state.is-visible { display: block; }
+
+    .spinner {
+      display: block; margin: 0 auto 14px;
+      width: 32px; height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .state-error { color: var(--cab-5); }
+
+    #calendar {
+      font-size: 14px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      border: 1px solid var(--border-soft);
+    }
+
+    .fc { font-family: var(--font-body); }
+
+    .fc .fc-timegrid-slot-lane { cursor: pointer; }
+
+    .fc .fc-day-past {
+      cursor: default;
+      opacity: 0.55;
+    }
+
+    .fc .fc-toolbar-title {
+      font-family: var(--font-heading) !important;
+      font-size: 19px !important;
+      font-weight: 400 !important;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .fc .fc-toolbar.fc-header-toolbar { margin-bottom: 16px; }
+
+    .fc .fc-button {
+      font-family: var(--font-body) !important;
+      font-weight: 400 !important;
+      font-size: 13px !important;
+      text-transform: none !important;
+      box-shadow: none !important;
+      border-radius: var(--radius-sm) !important;
+      padding: 7px 14px !important;
+      transition: all 0.15s ease;
+    }
+
+    .fc .fc-button-primary:not(:disabled).fc-button-active,
+    .fc .fc-button-primary:not(:disabled):active { color: white !important; }
+
+    .fc .fc-button:focus { box-shadow: 0 0 0 3px rgba(244, 121, 32, 0.18) !important; }
+
+    .fc .fc-col-header-cell-cushion {
+      font-weight: 400; color: var(--text);
+      padding: 12px 4px;
+      text-decoration: none !important;
+      font-size: 13px;
+    }
+
+    .fc .fc-day-today .fc-col-header-cell-cushion {
+      color: var(--accent); font-weight: 500;
+    }
+
+    .fc-timegrid-slot { height: 36px !important; }
+
+    .fc .fc-timegrid-slot-label-cushion {
+      font-size: 11px; color: var(--text-muted); font-weight: 300;
+    }
+
+    .fc-event:not(.fc-bg-event) {
+      border-radius: var(--radius-sm) !important;
+      border: none !important;
+      padding: 3px 7px !important;
+      font-weight: 400 !important;
+      font-size: 12px !important;
+      cursor: not-allowed !important;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+
+    .fc-event:not(.fc-bg-event):hover { filter: brightness(1.04); }
+
+    .fc-event-title { font-weight: 400; }
+    .fc-event-time { opacity: 0.92; font-weight: 300; }
+
+    .fc-bg-event {
+      background-color: var(--non-business) !important;
+      opacity: 1 !important;
+      cursor: not-allowed !important;
+      background-image: repeating-linear-gradient(
+        135deg,
+        transparent,
+        transparent 4px,
+        rgba(122, 117, 104, 0.08) 4px,
+        rgba(122, 117, 104, 0.08) 8px
+      );
+    }
+
+    .fc .fc-timegrid-now-indicator-line { border-top-width: 2px; }
+    .fc .fc-timegrid-now-indicator-arrow { border-width: 5px 0 5px 6px; }
+
+    .widget-legend {
+      display: flex; gap: 18px;
+      align-items: center; flex-wrap: wrap;
+      padding: 16px 4px 4px;
+      font-size: 12px; font-weight: 300;
+      color: var(--text-muted); margin-top: 12px;
+    }
+
+    .legend-item { display: flex; align-items: center; gap: 8px; }
+
+    .legend-dot {
+      width: 12px; height: 14px;
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      flex-shrink: 0;
+    }
+
+    .legend-dot.free { background: var(--border); }
+    .legend-dot.non-business {
+      background: var(--non-business);
+      border: 1px dashed var(--text-muted);
+    }
+
+    .widget-legend-update {
+      margin-left: auto;
+      font-size: 11px; color: var(--text-muted);
+      opacity: 0.75; font-weight: 300;
+    }
+
+    @media (max-width: 700px) {
+      .widget { padding: 16px 12px; }
+      .widget-title { font-size: 20px; }
+      .widget-subtitle { font-size: 13px; }
+      #calendar { padding: 10px; font-size: 12px; }
+
+      .tab {
+        padding: 7px 11px;
+        font-size: 12px;
+      }
+
+      .fc .fc-toolbar {
+        flex-direction: column; gap: 10px;
+        align-items: stretch !important;
+      }
+
+      .fc .fc-toolbar-chunk { display: flex; justify-content: center; }
+
+      .fc .fc-toolbar-title { font-size: 17px !important; text-align: center; }
+      .fc .fc-button { padding: 6px 11px !important; font-size: 12px !important; }
+      .fc-timegrid-slot { height: 32px !important; }
+
+      .widget-legend { font-size: 11px; gap: 12px; }
+
+      .widget-legend-update {
+        margin-left: 0; width: 100%;
+        text-align: center; margin-top: 4px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .fc .fc-toolbar-title { font-size: 16px !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="widget">
+
+    <header class="widget-header">
+      <div class="hex-row">
+        <div class="hex hex-1"></div>
+        <div class="hex hex-2"></div>
+        <div class="hex hex-3"></div>
+        <div class="hex hex-4"></div>
+      </div>
+      <h1 class="widget-title" id="title">Расписание</h1>
+      <p class="widget-subtitle" id="subtitle">Бронирования и свободное время на ближайший месяц</p>
+
+      <div class="tabs-wrap">
+        <div class="tabs" id="tabs"></div>
+      </div>
+
+      <div class="booking-hint">Кликните на свободное время — откроется форма бронирования</div>
+    </header>
+
+    <div id="state-loading" class="state is-visible">
+      <div class="spinner"></div>
+      <div>Загружаем расписание…</div>
+    </div>
+
+    <div id="state-error" class="state state-error">
+      Не удалось загрузить расписание. Попробуйте обновить страницу.
+    </div>
+
+    <div id="calendar" hidden></div>
+
+    <div class="widget-legend" id="legend" hidden></div>
+
+  </div>
+
+  <script>
+    // =============================================================
+    // КОНФИГУРАЦИЯ
+    // =============================================================
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzKFkQon4Ig_Gal3nIr4nbA30mEfkiFzp4eylVzfLXSGs5qDVh-HuJTx6g-rchPRdAx/exec';
+
+    const CABINET_DATA = {
+      '1954289': { name: 'Кабинет 1', color: '#94B055' },
+      '1954352': { name: 'Кабинет 2', color: '#707070' },
+      '1958282': { name: 'Кабинет 3', color: '#4A7DB8' },
+      '1958283': { name: 'Кабинет 4', color: '#2D8F65' },
+      '1958284': { name: 'Кабинет 5', color: '#E76E5C' }
+    };
+
+    const CABINET_BOOKING_URLS = {
+      '1954289': 'https://n789212.yclients.com',
+      '1954352': 'https://n789277.yclients.com',
+      '1958282': 'https://n789282.yclients.com',
+      '1958283': 'https://n789284.yclients.com',
+      '1958284': 'https://n789286.yclients.com',
+      'all':     'https://n720440.yclients.com'
+    };
+
+    // Порядок табов
+    const TABS = [
+      { id: 'all', label: 'Все кабинеты' },
+      { id: '1954289', label: 'Кабинет 1', color: '#94B055' },
+      { id: '1954352', label: 'Кабинет 2', color: '#707070' },
+      { id: '1958282', label: 'Кабинет 3', color: '#4A7DB8' },
+      { id: '1958283', label: 'Кабинет 4', color: '#2D8F65' },
+      { id: '1958284', label: 'Кабинет 5', color: '#E76E5C' }
+    ];
+
+    // =============================================================
+    // СОСТОЯНИЕ (мутирует при переключении табов)
+    // =============================================================
+    let cabinet = null;
+    let isAllCabinets = false;
+    let currentNonBusinessHours = [];
+    let calendar = null;
+
+    function initFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const param = params.get('cabinet') || 'all';
+      cabinet = (CABINET_DATA[param] || param === 'all') ? param : 'all';
+      isAllCabinets = (cabinet === 'all');
+    }
+
+    // =============================================================
+    // DOM-ССЫЛКИ
+    // =============================================================
+    const titleEl = document.getElementById('title');
+    const subtitleEl = document.getElementById('subtitle');
+    const tabsEl = document.getElementById('tabs');
+    const stateLoading = document.getElementById('state-loading');
+    const stateError = document.getElementById('state-error');
+    const calendarEl = document.getElementById('calendar');
+    const legendEl = document.getElementById('legend');
+
+    // =============================================================
+    // РЕНДЕР ТАБОВ
+    // =============================================================
+    function renderTabs() {
+      tabsEl.innerHTML = '';
+      TABS.forEach(function (tab) {
+        const btn = document.createElement('button');
+        btn.className = 'tab' + (tab.id === cabinet ? ' is-active' : '');
+        btn.dataset.cabinet = tab.id;
+
+        if (tab.color) {
+          const dot = document.createElement('span');
+          dot.className = 'tab-dot';
+          dot.style.background = tab.color;
+          btn.appendChild(dot);
+        }
+
+        const label = document.createElement('span');
+        label.textContent = tab.label;
+        btn.appendChild(label);
+
+        btn.addEventListener('click', function () {
+          if (tab.id === cabinet) return;
+          switchCabinet(tab.id);
+        });
+
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    // =============================================================
+    // ПЕРЕКЛЮЧЕНИЕ КАБИНЕТА БЕЗ ПЕРЕЗАГРУЗКИ СТРАНИЦЫ
+    // =============================================================
+    function switchCabinet(newCabinet) {
+      cabinet = newCabinet;
+      isAllCabinets = (cabinet === 'all');
+
+      // Обновляем URL без перезагрузки
+      const url = new URL(window.location.href);
+      url.searchParams.set('cabinet', cabinet);
+      history.replaceState({}, '', url);
+
+      // Обновляем title окна
+      document.title = isAllCabinets
+        ? 'Расписание центра — Призма'
+        : ((CABINET_DATA[cabinet] && CABINET_DATA[cabinet].name) || 'Кабинет') + ' — Призма';
+
+      updateHeader();
+      renderTabs();
+      buildLegend();
+
+      // Перезагружаем события под новый кабинет
+      showState('loading');
+      if (calendar) {
+        calendar.refetchEvents();
+      }
+    }
+
+    // =============================================================
+    // ОБНОВЛЕНИЕ ЗАГОЛОВКА
+    // =============================================================
+    function updateHeader() {
+      if (isAllCabinets) {
+        titleEl.textContent = 'Загрузка центра';
+        subtitleEl.textContent = 'Все кабинеты на одной сетке. Цвет соответствует кабинету.';
+      } else {
+        titleEl.textContent = (CABINET_DATA[cabinet] && CABINET_DATA[cabinet].name) || 'Кабинет';
+        subtitleEl.textContent = 'Бронирования и свободное время на ближайший месяц';
+      }
+    }
+
+    function showState(name) {
+      stateLoading.classList.toggle('is-visible', name === 'loading');
+      stateError.classList.toggle('is-visible', name === 'error');
+      calendarEl.hidden = (name !== 'ready');
+      legendEl.hidden = (name !== 'ready');
+    }
+
+    // =============================================================
+    // ЛЕГЕНДА — динамическая под текущий вид
+    // =============================================================
+    function buildLegend() {
+      legendEl.innerHTML = '';
+
+      if (isAllCabinets) {
+        // Общий вид: 5 кабинетов + подсказка про клик
+        Object.keys(CABINET_DATA).forEach(staffId => {
+          const info = CABINET_DATA[staffId];
+          const item = document.createElement('div');
+          item.className = 'legend-item';
+          item.innerHTML =
+            '<div class="legend-dot" style="background:' + info.color + '"></div>' +
+            '<span>' + info.name + '</span>';
+          legendEl.appendChild(item);
+        });
+      } else {
+        const info = CABINET_DATA[cabinet];
+        if (info) {
+          const busy = document.createElement('div');
+          busy.className = 'legend-item';
+          busy.innerHTML =
+            '<div class="legend-dot" style="background:' + info.color + '"></div>' +
+            '<span>Занято</span>';
+          legendEl.appendChild(busy);
+        }
+
+        const free = document.createElement('div');
+        free.className = 'legend-item';
+        free.innerHTML =
+          '<div class="legend-dot free"></div>' +
+          '<span>Свободно — кликните для бронирования</span>';
+        legendEl.appendChild(free);
+
+        const nb = document.createElement('div');
+        nb.className = 'legend-item';
+        nb.innerHTML =
+          '<div class="legend-dot non-business"></div>' +
+          '<span>Нерабочее время</span>';
+        legendEl.appendChild(nb);
+      }
+
+      const updEl = document.createElement('div');
+      updEl.className = 'widget-legend-update';
+      updEl.id = 'updated-at';
+      legendEl.appendChild(updEl);
+    }
+
+    function getInitialView() {
+      return window.innerWidth < 700 ? 'timeGridDay' : 'timeGridWeek';
+    }
+
+    function isInNonBusinessHours(date) {
+      for (const interval of currentNonBusinessHours) {
+        const intStart = new Date(interval.start);
+        const intEnd = new Date(interval.end);
+        if (date >= intStart && date < intEnd) return true;
+      }
+      return false;
+    }
+
+    // =============================================================
+    // КЛИК-БРОНИРОВАНИЕ
+    // =============================================================
+    function showBookingPrompt(date) {
+      const baseUrl = CABINET_BOOKING_URLS[cabinet];
+      if (!baseUrl) return;
+      if (date < new Date()) return;
+      if (isInNonBusinessHours(date)) return;
+
+      const dayNames = ['воскресенье','понедельник','вторник','среду','четверг','пятницу','субботу'];
+      const day = dayNames[date.getDay()];
+      const dateStr = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+      const hasTime = date.getHours() !== 0 || date.getMinutes() !== 0;
+      const timeStr = hasTime
+        ? date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+        : null;
+
+      const cabName = isAllCabinets
+        ? 'свободный кабинет'
+        : ((CABINET_DATA[cabinet] && CABINET_DATA[cabinet].name) || 'кабинет').toLowerCase();
+
+      const message = timeStr
+        ? `Открыть форму бронирования: ${cabName}, ${day}, ${dateStr}, ${timeStr}?`
+        : `Открыть форму бронирования на ${day}, ${dateStr}?`;
+
+      if (!confirm(message)) return;
+
+      const isoDate = formatIsoDate(date);
+      const url = hasTime
+        ? `${baseUrl}/?date=${isoDate}&time=${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+        : `${baseUrl}/?date=${isoDate}`;
+
+      window.open(url, '_blank');
+    }
+
+    function formatIsoDate(date) {
+      return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+    }
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    // =============================================================
+    // ИНИЦИАЛИЗАЦИЯ
+    // =============================================================
+    document.addEventListener('DOMContentLoaded', function () {
+      initFromUrl();
+      updateHeader();
+      renderTabs();
+      buildLegend();
+
+      calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: getInitialView(),
+        locale: 'ru',
+        firstDay: 1,
+        slotMinTime: '09:00:00',
+        slotMaxTime: '22:00:00',
+        allDaySlot: false,
+        nowIndicator: true,
+        height: 'auto',
+        expandRows: true,
+        slotDuration: '00:30:00',
+        slotLabelInterval: '01:00',
+        slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+        eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
+        dayHeaderFormat: { weekday: 'short', day: 'numeric', omitCommas: true },
+
+        headerToolbar: {
+          left: 'prev,next today',
+          center: 'title',
+          right: 'timeGridDay,timeGridWeek'
+        },
+
+        buttonText: {
+          today: 'Сегодня',
+          week:  'Неделя',
+          day:   'День'
+        },
+
+        selectable: true,
+        selectMirror: true,
+        selectOverlap: false,
+        unselectAuto: true,
+        selectAllow: function (selectInfo) {
+          if (selectInfo.start <= new Date()) return false;
+          for (const interval of currentNonBusinessHours) {
+            const intStart = new Date(interval.start);
+            const intEnd = new Date(interval.end);
+            if (selectInfo.start < intEnd && selectInfo.end > intStart) return false;
+          }
+          return true;
+        },
+
+        windowResize: function () {
+          if (calendar.view.type === 'timeGridWeek' && window.innerWidth < 700) {
+            calendar.changeView('timeGridDay');
+          } else if (calendar.view.type === 'timeGridDay' && window.innerWidth >= 700) {
+            calendar.changeView('timeGridWeek');
+          }
+        },
+
+        eventDataTransform: function (eventData) {
+          if (!isAllCabinets && eventData.display !== 'background') {
+            eventData.title = 'Занято';
+          }
+          return eventData;
+        },
+
+        dateClick: function (info) {
+          showBookingPrompt(info.date);
+        },
+
+        select: function (info) {
+          showBookingPrompt(info.start);
+          calendar.unselect();
+        },
+
+        events: function (info, successCallback, failureCallback) {
+          const url = APPS_SCRIPT_URL +
+                      '?cabinet=' + encodeURIComponent(cabinet) +
+                      '&start=' + encodeURIComponent(info.startStr) +
+                      '&end=' + encodeURIComponent(info.endStr);
+
+          fetch(url)
+            .then(function (response) {
+              if (!response.ok) throw new Error('HTTP ' + response.status);
+              return response.json();
+            })
+            .then(function (data) {
+              if (data.success) {
+                currentNonBusinessHours = data.nonBusinessHours || [];
+
+                const allEvents = (data.events || []).slice();
+                if (data.nonBusinessHours) {
+                  data.nonBusinessHours.forEach(function (interval) {
+                    allEvents.push({
+                      start: interval.start,
+                      end: interval.end,
+                      display: 'background',
+                      overlap: false
+                    });
+                  });
+                }
+
+                successCallback(allEvents);
+                showState('ready');
+                updateTimestamp();
+              } else {
+                throw new Error(data.error || 'Unknown error');
+              }
+            })
+            .catch(function (err) {
+              console.error('Calendar load error:', err);
+              failureCallback(err);
+              showState('error');
+            });
+        }
+      });
+
+      calendar.render();
+    });
+
+    function updateTimestamp() {
+      const updEl = document.getElementById('updated-at');
+      if (!updEl) return;
+      const now = new Date();
+      updEl.textContent = 'Обновлено в ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+    }
+  </script>
+
+</body>
+</html>
